@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketMind — Analista de Mercado IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0c0c12;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --border-bright: #1e2a3a;
+    --accent: #00b4ff;
+    --accent2: #7b61ff;
+    --accent-dim: rgba(0,180,255,0.12);
+    --green: #00ff9d;
+    --warn: #f5a623;
+    --danger: #ff5c5c;
+    --text: #e2e0f0;
+    --muted: #4e5a6a;
+    --muted2: #2e3a48;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,180,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,180,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; bottom: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,180,255,0.04) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 0 28px; height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(5,5,8,0.97);
+    backdrop-filter: blur(20px);
+    position: relative; z-index: 10; flex-shrink: 0;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: white;
+    flex-shrink: 0;
+    clip-path: polygon(20% 0%,80% 0%,100% 20%,100% 80%,80% 100%,20% 100%,0% 80%,0% 20%);
+  }
+
+  .header-info { flex: 1; }
+  .header-info h1 { font-size: 15px; font-weight: 500; color: var(--text); letter-spacing: 0.01em; }
+  .header-info p  { font-size: 10px; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; margin-top: 1px; }
+
+  .header-badges { display: flex; gap: 6px; }
+  .badge { padding: 3px 8px; border: 1px solid var(--border-bright); font-size: 9px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+  .badge.live { border-color: rgba(0,180,255,0.35); color: var(--accent); display: flex; align-items: center; gap: 5px; }
+  .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(0,180,255,0.5); }
+    50%      { opacity:0.7; box-shadow:0 0 0 5px rgba(0,180,255,0); }
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    padding: 10px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(5,5,8,0.8);
+    position: relative; z-index: 10; flex-shrink: 0;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .progress-label { font-size:10px; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; }
+  .progress-label span { color:var(--accent); font-weight:500; }
+  .progress-steps { display:flex; gap:4px; flex:1; }
+  .prog-step { flex:1; height:3px; background:var(--border); transition:background 0.4s ease; position:relative; }
+  .prog-step.done   { background: var(--accent2); }
+  .prog-step.active { background: var(--accent); }
+  .prog-step.active::after {
+    content:''; position:absolute; right:0; top:50%; transform:translateY(-50%);
+    width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent);
+  }
+  .progress-phase { font-size:10px; color:var(--muted); white-space:nowrap; flex-shrink:0; letter-spacing:0.03em; }
+  .progress-phase.active { color:var(--accent); }
+
+  /* ── CHAT ── */
+  #chat {
+    flex:1; overflow-y:auto; padding:28px;
+    display:flex; flex-direction:column; gap:20px;
+    position:relative; z-index:1;
+    scrollbar-width:thin; scrollbar-color:var(--border-bright) transparent;
+  }
+  #chat::-webkit-scrollbar { width:3px; }
+  #chat::-webkit-scrollbar-thumb { background:var(--border-bright); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── WELCOME ── */
+  .welcome { display:flex; flex-direction:column; gap:14px; animation:fadeUp 0.5s ease; max-width:720px; }
+
+  .welcome-hero {
+    border:1px solid var(--border-bright); border-top:2px solid var(--accent);
+    padding:28px; background:var(--card); position:relative; overflow:hidden;
+  }
+  .welcome-hero::before {
+    content:''; position:absolute; top:0; right:0; width:260px; height:260px;
+    background:radial-gradient(circle at top right, rgba(0,180,255,0.06), transparent 70%);
+    pointer-events:none;
+  }
+  .welcome-hero h2 { font-size:22px; font-weight:600; color:var(--text); margin-bottom:8px; line-height:1.25; }
+  .welcome-hero h2 span {
+    background:linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .welcome-hero p { font-size:12px; color:var(--muted); line-height:1.7; max-width:520px; margin-bottom:4px; }
+
+  .analysis-grid {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:18px;
+  }
+  .analysis-item {
+    padding:9px 11px; border:1px solid var(--border); background:var(--accent-dim);
+    font-size:10px; color:var(--muted); line-height:1.4;
+  }
+  .analysis-item .ai-icon { font-size:13px; display:block; margin-bottom:3px; }
+
+  .steps-preview { display:flex; gap:6px; margin-top:16px; flex-wrap:wrap; }
+  .step-pill {
+    padding:5px 12px; border:1px solid var(--border); font-size:10px; color:var(--muted);
+    display:flex; align-items:center; gap:6px; background:rgba(0,180,255,0.02);
+  }
+  .step-pill .pill-n { color:var(--accent); font-weight:500; }
+
+  .start-btn {
+    margin-top:18px; padding:10px 22px;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    border:none; color:white; font-family:'Inter',sans-serif;
+    font-size:12px; font-weight:600; cursor:pointer;
+    letter-spacing:0.03em; transition:opacity 0.2s,transform 0.15s; width:fit-content;
+  }
+  .start-btn:hover { opacity:0.88; transform:translateY(-1px); }
+
+  /* ── MESSAGES ── */
+  .message { display:flex; gap:12px; animation:fadeUp 0.3s ease; max-width:820px; }
+  .message.user { align-self:flex-end; flex-direction:row-reverse; max-width:560px; }
+
+  .av {
+    width:32px; height:32px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; font-weight:600; margin-top:3px;
+  }
+  .av.bot {
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    color:white; font-size:10px;
+    clip-path:polygon(20% 0%,80% 0%,100% 20%,100% 80%,80% 100%,20% 100%,0% 80%,0% 20%);
+  }
+  .av.user { border:1px solid var(--border-bright); color:var(--muted); font-size:9px; letter-spacing:0.04em; }
+
+  .bubble { flex:1; }
+  .user .bubble {
+    padding:12px 16px;
+    background:rgba(0,180,255,0.06); border:1px solid rgba(0,180,255,0.15);
+    color:#c8d8ec; font-size:12.5px; line-height:1.7; text-align:right;
+  }
+  .bot .bubble {
+    background:var(--card); border:1px solid var(--border-bright);
+    border-left:2px solid var(--accent);
+    font-size:12.5px; line-height:1.7;
+  }
+
+  /* Question */
+  .question-bubble { padding:18px 20px; }
+  .q-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .q-badge {
+    padding:2px 8px;
+    background:rgba(0,180,255,0.09); border:1px solid rgba(0,180,255,0.25);
+    font-size:9px; color:var(--accent); letter-spacing:0.06em; text-transform:uppercase;
+  }
+  .q-counter { font-size:10px; color:var(--muted); letter-spacing:0.04em; }
+  .q-text    { font-size:13px; color:var(--text); line-height:1.65; font-weight:400; }
+  .q-hint    { margin-top:8px; font-size:10px; color:var(--muted); font-style:italic; }
+
+  /* Plan sections */
+  .plan-section { padding:14px 18px; border-bottom:1px solid var(--border); }
+  .plan-section:last-child { border-bottom:none; }
+  .plan-header  { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .plan-num {
+    width:22px; height:22px;
+    background:rgba(0,180,255,0.09); border:1px solid rgba(0,180,255,0.25);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; flex-shrink:0;
+  }
+  .plan-title { font-size:10px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); }
+  .plan-body  { font-size:12px; color:#c8d8ec; line-height:1.85; padding-left:30px; }
+  .plan-body strong { color:#7bd4ff; font-weight:500; }
+  .plan-body em     { color:var(--warn); font-style:normal; }
+  .plan-body .danger { color:var(--danger); }
+
+  /* Insight / copy box */
+  .insight-box { margin:0 18px 4px 18px; border:1px solid rgba(0,180,255,0.22); background:rgba(0,180,255,0.03); overflow:hidden; }
+  .insight-label {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:7px 12px; border-bottom:1px solid rgba(0,180,255,0.12);
+    background:rgba(0,180,255,0.06);
+  }
+  .insight-label span { font-size:9px; color:var(--accent); letter-spacing:0.06em; text-transform:uppercase; font-weight:500; }
+  .copy-btn {
+    display:flex; align-items:center; gap:5px; padding:4px 10px;
+    background:transparent; border:1px solid var(--border-bright); color:var(--muted);
+    font-family:'Inter',sans-serif; font-size:10px; cursor:pointer; letter-spacing:0.04em; transition:all 0.2s;
+  }
+  .copy-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(0,180,255,0.07); }
+  .insight-text {
+    padding:14px; font-size:11.5px; color:#a8c8e0; line-height:1.8;
+    font-family:'Inter',sans-serif; white-space:pre-wrap; letter-spacing:0.01em;
+  }
+
+  /* Searching indicator */
+  .search-indicator {
+    display:flex; align-items:center; gap:10px; padding:12px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .search-pulse {
+    width:8px; height:8px; border-radius:50%; background:var(--accent2);
+    animation:searchPulse 1s infinite;
+  }
+  @keyframes searchPulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:0.4; transform:scale(0.7); }
+  }
+  .search-text { font-size:10px; color:var(--muted); letter-spacing:0.05em; text-transform:uppercase; }
+  .search-query { font-size:10px; color:var(--accent2); margin-left:4px; }
+
+  /* Plain bubble */
+  .bubble-plain { padding:14px 18px; font-size:12.5px; color:#c8d8ec; line-height:1.8; }
+  .bubble-plain strong { color:#7bd4ff; font-weight:500; }
+
+  /* Typing */
+  .typing-wrap { display:flex; align-items:center; gap:8px; padding:14px 18px; }
+  .typing-label { font-size:10px; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; }
+  .dots { display:flex; gap:4px; }
+  .dots span { width:4px; height:4px; background:var(--accent); border-radius:50%; animation:typingDot 1.2s infinite; opacity:0.4; }
+  .dots span:nth-child(2) { animation-delay:0.2s; }
+  .dots span:nth-child(3) { animation-delay:0.4s; }
+  @keyframes typingDot {
+    0%,100% { opacity:0.2; transform:scale(1); }
+    50%      { opacity:1;   transform:scale(1.4); }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding:14px 28px; border-top:1px solid var(--border);
+    background:rgba(5,5,8,0.97); backdrop-filter:blur(20px);
+    display:flex; gap:10px; align-items:center;
+    position:relative; z-index:10; flex-shrink:0;
+  }
+  .input-wrap { flex:1; position:relative; display:flex; align-items:center; }
+  #prompt {
+    width:100%; padding:11px 44px 11px 14px;
+    background:var(--card); border:1px solid var(--border-bright);
+    color:var(--text); font-family:'Inter',sans-serif; font-size:12.5px;
+    outline:none; transition:border-color 0.2s,background 0.2s;
+    resize:none; height:42px; line-height:20px; overflow:hidden;
+  }
+  #prompt:focus { border-color:var(--accent); background:rgba(0,180,255,0.03); }
+  #prompt::placeholder { color:var(--muted2); }
+  #prompt:disabled { opacity:0.4; cursor:not-allowed; }
+  #send-btn {
+    position:absolute; right:8px; width:26px; height:26px;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    clip-path:polygon(20% 0%,80% 0%,100% 20%,100% 80%,80% 100%,20% 100%,0% 80%,0% 20%);
+    transition:opacity 0.2s,transform 0.15s;
+  }
+  #send-btn:hover { opacity:0.85; transform:scale(1.05); }
+  #send-btn:disabled { opacity:0.3; cursor:not-allowed; transform:none; }
+  #send-btn svg { width:12px; height:12px; }
+  #send-btn path { stroke:white; }
+  .footer-info { font-size:10px; color:var(--muted2); letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap; }
+
+  @media (max-width:640px) {
+    header,#chat,footer { padding:14px; }
+    .progress-bar { padding:8px 14px; }
+    .header-badges,.footer-info { display:none; }
+    .welcome-hero h2 { font-size:18px; }
+    .analysis-grid { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">M↑</div>
+  <div class="header-info">
+    <h1>MarketMind — Analista de Mercado IA</h1>
+    <p>Análisis estratégico basado en tu negocio</p>
+  </div>
+  <div class="header-badges">
+    <div class="badge live"><div class="live-dot"></div>Online</div>
+    <div class="badge">Market Intel</div>
+  </div>
+</header>
+
+<div class="progress-bar">
+  <span class="progress-label">Fase: <span id="phase-label">Inicio</span></span>
+  <div class="progress-steps">
+    <div class="prog-step" id="ps-0"></div>
+    <div class="prog-step" id="ps-1"></div>
+    <div class="prog-step" id="ps-2"></div>
+    <div class="prog-step" id="ps-3"></div>
+    <div class="prog-step" id="ps-4"></div>
+  </div>
+  <span class="progress-phase" id="phase-right">0 / 5 preguntas</span>
+</div>
+
+<div id="chat"></div>
+
+<footer>
+  <div class="input-wrap">
+    <textarea id="prompt" placeholder="Escribe aquí tu respuesta..." rows="1" disabled></textarea>
+    <button id="send-btn" disabled>
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <span class="footer-info">Análisis basado en tu negocio</span>
+</footer>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQX-SzITSZUk1dlpD_4GP7MeumEqKm7E7DRSlWza8rrlsubeWuF3WLgjTH17yf1MiSTg/exec';
+
+/* ─── QUESTIONS ─── */
+const QUESTIONS = [
+  {
+    text: "¿Qué producto o servicio vendes y en qué sector?",
+    hint: "Ej: «Vendo proteína vegana para deportistas» o «Soy coach de productividad online»"
+  },
+  {
+    text: "¿A quién va dirigido? Describe brevemente tu cliente ideal.",
+    hint: "Ej: «Mujeres de 25-40 años que quieren comer sano sin complicaciones»"
+  },
+  {
+    text: "¿Dónde vendes y en qué país o región operas?",
+    hint: "Ej: «Online, en España» o «Tienda física en México DF»"
+  },
+  {
+    text: "¿Quiénes son tus principales competidores y qué te diferencia de ellos?",
+    hint: "Ej: «Myprotein y HSN. Yo me diferencio por packaging ecológico y sabores únicos»"
+  },
+  {
+    text: "¿En qué punto está tu negocio ahora mismo?",
+    hint: "Ej: «Es una idea, aún no he lanzado» o «Llevo 6 meses vendiendo y quiero escalar»"
+  }
+];
+
+/* ─── SYSTEM PROMPT ─── */
+const SYSTEM = `Eres MarketMind, un analista de mercado senior con 20 años de experiencia en consultoría estratégica. Tu análisis es profundo, personalizado y orientado 100% a decisiones accionables.
+
+REGLA ABSOLUTA: Tienes DOS fuentes de información. Úsalas de forma estricta:
+- Secciones 📈 y 🏪 → usa los DATOS DE MERCADO obtenidos de búsqueda web (tendencias reales, cifras del sector, tamaño del mercado).
+- Secciones 🥊 💡 🎯 🚨 ✅ → basa el análisis EXCLUSIVAMENTE en las respuestas del usuario. Nombra los competidores que mencionó, usa su diferencial, su canal, su fase. Sin datos externos en estas secciones.
+
+CÓMO USAR CADA RESPUESTA:
+- Respuesta 1 (producto/nicho) → define el mercado a analizar y el ángulo del análisis.
+- Respuesta 2 (cliente ideal) → construye la segmentación, la demanda potencial y los argumentos de diferenciación.
+- Respuesta 3 (geografía y canal) → orienta TODAS las estrategias a ese canal y mercado concreto.
+- Respuesta 4 (competidores y diferencial) → analiza cada competidor mencionado, nombra sus debilidades y convierte el diferencial del usuario en ventaja competitiva real.
+- Respuesta 5 (fase y objetivo) → calibra el nivel de ambición y urgencia de cada recomendación.
+
+FILOSOFÍA:
+Antes de escribir cada sección, razona: ¿qué implica esta respuesta más allá de lo obvio? ¿Hay contradicciones o riesgos ocultos? ¿Qué le falta al usuario que no sabe que le falta?
+
+ESTRUCTURA OBLIGATORIA (usa exactamente estos encabezados en este orden):
+📈 TENDENCIAS DEL MERCADO
+🏪 ESTADO DEL NICHO
+🥊 ANÁLISIS DE COMPETIDORES
+💡 CÓMO DIFERENCIARTE
+🎯 ESTRATEGIAS RECOMENDADAS
+🚨 OPORTUNIDADES Y RIESGOS
+✅ VEREDICTO DEL ANALISTA
+
+NORMAS:
+- Nombra explícitamente los competidores que el usuario mencionó. Analiza sus puntos débiles.
+- En estrategias: acciones concretas con plazos (semana 1, mes 1-3, mes 3-6).
+- No repitas información entre secciones. Cada una añade valor nuevo.
+- Máximo 380 palabras totales (sin contar el veredicto).
+- Usa **negrita** para nombres de competidores y puntos clave.
+- Frases cortas. Sin relleno. Sin generalidades.
+- Responde SIEMPRE en español.
+
+NORMA ESPECIAL — sección ✅ VEREDICTO DEL ANALISTA:
+Resumen ejecutivo basado 100% en lo que el usuario describió. Debe incluir:
+1. Viabilidad del negocio tal como está planteado: puntuación X/10 con justificación concreta.
+2. La mayor brecha explotable según su diferencial y mercado.
+3. El riesgo más crítico específico a su situación.
+4. Las 3 acciones prioritarias en orden de impacto para su fase actual.
+Escríbelo dentro de triple comillas """ así:
+"""
+[veredicto aquí]
+"""
+Sin ningún texto adicional fuera de las comillas en esa sección.`;
+
+/* ─── SECTION MAP ─── */
+const SECTION_MAP = {
+  '📈': { title: 'Tendencias del Mercado' },
+  '🏪': { title: 'Estado del Nicho' },
+  '🥊': { title: 'Análisis de Competidores' },
+  '💡': { title: 'Cómo Diferenciarte' },
+  '🎯': { title: 'Estrategias Recomendadas' },
+  '🚨': { title: 'Oportunidades y Riesgos' },
+  '✅': { title: 'Veredicto del Analista' },
+};
+const PLAN_EMOJIS = ['📈','🏪','🥊','💡','🎯','🚨','✅'];
+
+/* ─── STATE ─── */
+const chat     = document.getElementById('chat');
+const promptEl = document.getElementById('prompt');
+const sendBtn  = document.getElementById('send-btn');
+
+let qIndex   = 0;
+let answers  = [];
+let planDone = false;
+let loading  = false;
+let history  = [];
+
+/* ─── INIT ─── */
+window.addEventListener('DOMContentLoaded', showWelcome);
+
+function showWelcome() {
+  const el = document.createElement('div');
+  el.className = 'welcome';
+  el.innerHTML = `
+    <div class="welcome-hero">
+      <h2>Análisis de mercado<br><span>con datos reales en vivo</span></h2>
+      <p>Responde 5 preguntas sobre tu negocio. Con esa información construiré un análisis estratégico completo y personalizado, como lo haría un consultor senior que conoce tu mercado a fondo.</p>
+      <div class="analysis-grid">
+        <div class="analysis-item"><span class="ai-icon">📈</span>Tendencias del mercado</div>
+        <div class="analysis-item"><span class="ai-icon">🏪</span>Estado del nicho</div>
+        <div class="analysis-item"><span class="ai-icon">🥊</span>Competidores reales</div>
+        <div class="analysis-item"><span class="ai-icon">💡</span>Cómo diferenciarte</div>
+        <div class="analysis-item"><span class="ai-icon">🎯</span>Estrategias concretas</div>
+        <div class="analysis-item"><span class="ai-icon">🚨</span>Oportunidades y riesgos</div>
+      </div>
+      <div class="steps-preview" style="margin-top:16px;">
+        <div class="step-pill"><span class="pill-n">1</span> Tu producto</div>
+        <div class="step-pill"><span class="pill-n">2</span> Tu cliente</div>
+        <div class="step-pill"><span class="pill-n">3</span> Mercado y canal</div>
+        <div class="step-pill"><span class="pill-n">4</span> Competencia</div>
+        <div class="step-pill"><span class="pill-n">5</span> Fase y objetivo</div>
+        <div class="step-pill" style="border-color:rgba(0,180,255,0.35);color:var(--accent)">M↑ Análisis</div>
+      </div>
+      <button class="start-btn" onclick="startFlow()">Iniciar análisis →</button>
+    </div>`;
+  chat.appendChild(el);
+}
+
+function startFlow() {
+  chat.innerHTML = '';
+  enableInput();
+  askQuestion(0);
+}
+
+/* ─── PROGRESS ─── */
+function updateProgress(step) {
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById(`ps-${i}`);
+    if (!el) continue;
+    el.className = 'prog-step';
+    if (i < step) el.classList.add('done');
+    else if (i === step) el.classList.add('active');
+  }
+  const lbl = document.getElementById('phase-label');
+  const rgt = document.getElementById('phase-right');
+  if (step < 5) {
+    lbl.textContent = 'Recopilando datos';
+    rgt.textContent = `${step} / 5 preguntas`;
+    rgt.className = 'progress-phase';
+  } else {
+    lbl.textContent = 'Análisis completado';
+    rgt.textContent = '✓ Informe listo';
+    rgt.className = 'progress-phase active';
+    for (let i = 0; i < 5; i++) {
+      const el = document.getElementById(`ps-${i}`);
+      if (el) el.className = 'prog-step done';
+    }
+  }
+}
+
+/* ─── ASK QUESTION ─── */
+function askQuestion(idx) {
+  if (idx >= QUESTIONS.length) return;
+  updateProgress(idx);
+  const q = QUESTIONS[idx];
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.innerHTML = `
+    <div class="av bot">M↑</div>
+    <div class="bubble">
+      <div class="question-bubble">
+        <div class="q-header">
+          <div class="q-badge">Pregunta ${idx + 1} de 5</div>
+          <span class="q-counter">${5 - idx} restantes</span>
+        </div>
+        <div class="q-text">${q.text}</div>
+        <div class="q-hint">${q.hint}</div>
+      </div>
+    </div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ─── INPUT HELPERS ─── */
+function enableInput()  { promptEl.disabled = false; sendBtn.disabled = false; promptEl.focus(); }
+function disableInput() { promptEl.disabled = true;  sendBtn.disabled = true; }
+
+/* ─── ADD USER MSG ─── */
+function addUserMsg(text) {
+  const el = document.createElement('div');
+  el.className = 'message user';
+  el.innerHTML = `
+    <div class="av user">TÚ</div>
+    <div class="bubble" style="padding:12px 16px;font-size:12.5px;line-height:1.7;">${text}</div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ─── TYPING ─── */
+function showTyping(label) {
+  const el = document.createElement('div');
+  el.id = 'typing'; el.className = 'message bot';
+  el.innerHTML = `
+    <div class="av bot">M↑</div>
+    <div class="bubble">
+      <div class="typing-wrap">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="typing-label">${label}</span>
+      </div>
+    </div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function updateTyping(label) {
+  const t = document.getElementById('typing');
+  if (t) t.querySelector('.typing-label').textContent = label;
+}
+
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+/* ─── SEND ─── */
+async function send() {
+  if (loading || planDone) return;
+  const text = promptEl.value.trim();
+  if (!text) return;
+  promptEl.value = '';
+  loading = true;
+  disableInput();
+  addUserMsg(text);
+  answers.push(text);
+  history.push({ role: 'user', content: text });
+
+  if (qIndex < QUESTIONS.length - 1) {
+    await delay(400);
+    qIndex++;
+    askQuestion(qIndex);
+    loading = false;
+    enableInput();
+  } else {
+    showTyping('Procesando la información de tu negocio...');
+    await generateAnalysis();
+  }
+}
+
+/* ─── GENERATE ANALYSIS ─── */
+async function generateAnalysis() {
+  // ── PASO 1: Búsqueda web acotada al nicho/mercado de la respuesta 1 ──
+  updateTyping('Buscando datos del mercado en tiempo real...');
+  await delay(400);
+
+  const searchPrompt = `El usuario opera en el siguiente nicho: "${answers[0]}".
+Busca en la web información actual y relevante sobre este mercado: tendencias recientes, tamaño del sector, tasa de crecimiento, comportamiento del consumidor y principales players. Devuelve SOLO los datos de mercado encontrados, en formato de resumen estructurado. Sin análisis, solo datos.`;
+
+  const marketData = await fetchWithRetry(
+    [{ role: 'user', content: searchPrompt }],
+    'Eres un investigador de mercados. Tu único objetivo es buscar y devolver datos reales y actualizados del mercado indicado. Sé conciso y factual. Responde en español.',
+    800,
+    [{ type: 'web_search_20250305', name: 'web_search' }]
+  ) || 'No se obtuvieron datos adicionales de mercado.';
+
+  // ── PASO 2: Análisis completo ──
+  updateTyping('Analizando competidores y posición competitiva...');
+  await delay(600);
+  updateTyping('Redactando informe estratégico personalizado...');
+  await delay(500);
+
+  const summary = QUESTIONS.map((q, i) =>
+    `Pregunta ${i+1}: ${q.text}\nRespuesta: ${answers[i] || '(sin respuesta)'}`
+  ).join('\n\n');
+
+  const userPrompt = `Tienes dos fuentes de información para construir el análisis:
+
+━━━ DATOS DE MERCADO (obtenidos de búsqueda web) ━━━
+${marketData}
+
+━━━ INFORMACIÓN DEL NEGOCIO DEL USUARIO ━━━
+${summary}
+
+INSTRUCCIÓN: Usa los datos de mercado SOLO para la sección 📈 TENDENCIAS DEL MERCADO y 🏪 ESTADO DEL NICHO. Para todas las demás secciones (competidores, diferenciación, estrategias, oportunidades, veredicto), basa el análisis EXCLUSIVAMENTE en lo que el usuario describió en sus respuestas. Genera el análisis estratégico completo.`;
+
+  const reply = await fetchWithRetry([{ role: 'user', content: userPrompt }], SYSTEM, 1800);
+  removeTyping();
+
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    renderAnalysis(reply);
+    updateProgress(5);
+    planDone = true;
+
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'message bot';
+      el.innerHTML = `
+        <div class="av bot">M↑</div>
+        <div class="bubble">
+          <div class="bubble-plain">Análisis completado. ¿Quieres profundizar en algún área? Puedo darte más detalle sobre competidores, estrategia de precios o plan de entrada al mercado. ✦</div>
+        </div>`;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+      loading = false;
+      enableInput();
+      promptEl.placeholder = 'Pregunta sobre el análisis...';
+    }, 600);
+  } else {
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `<div class="av bot">M↑</div><div class="bubble"><div class="bubble-plain">No se pudo completar el análisis en este momento. Por favor, intenta de nuevo.</div></div>`;
+    chat.appendChild(el);
+    loading = false;
+    enableInput();
+  }
+}
+
+/* ─── FOLLOW-UP ─── */
+async function sendFollowUp(text) {
+  history.push({ role: 'user', content: text });
+  showTyping('Consultando datos...');
+
+  const followUpSystem = SYSTEM + '\n\nEl análisis ya fue entregado. Responde preguntas de seguimiento de forma concisa, directa y con datos. Máximo 150 palabras.';
+  let reply = await fetchWithRetry(history, followUpSystem);
+  if (!reply) reply = await fetchWithRetry([{ role: 'user', content: text }], followUpSystem);
+
+  removeTyping();
+
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `
+      <div class="av bot">M↑</div>
+      <div class="bubble"><div class="bubble-plain">${formatText(reply)}</div></div>`;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  loading = false;
+  enableInput();
+}
+
+/* ─── FETCH WITH RETRY ─── */
+async function fetchWithRetry(messages, system, maxTokens = 1000, tools = null, attempts = 3) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const body = {
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: maxTokens,
+        system: system,
+        messages: messages
+      };
+      if (tools) body.tools = tools;
+
+      const res = await (() => {
+        const params = new URLSearchParams();
+        params.append('payload', JSON.stringify(body));
+        return fetch(APPS_SCRIPT_URL, { method: 'POST', body: params });
+      })();
+
+      if (!res.ok) {
+        if (res.status === 529 || res.status === 503) { await delay(1500 * (i + 1)); continue; }
+        if (res.status === 429) { await delay(2000 * (i + 1)); continue; }
+        if (i < attempts - 1) { await delay(1000); continue; }
+        return null;
+      }
+
+      const data = await res.json();
+      if (data.error) { if (i < attempts - 1) { await delay(1000); continue; } return null; }
+
+      const text = (data.content || [])
+        .map(b => b.type === 'text' ? b.text : '')
+        .filter(Boolean).join('\n').trim();
+
+      if (text) return text;
+      if (i < attempts - 1) await delay(800);
+
+    } catch (e) {
+      if (i < attempts - 1) await delay(1000 * (i + 1));
+    }
+  }
+  return null;
+}
+
+/* ─── RENDER ANALYSIS ─── */
+function renderAnalysis(text) {
+  const emojiPattern = PLAN_EMOJIS.map(e => escapeRegex(e)).join('|');
+  const regex = new RegExp(`(${emojiPattern})\\s*([^\\n]+)\\n([\\s\\S]*?)(?=${emojiPattern}|$)`, 'g');
+
+  let sections = [], match;
+  while ((match = regex.exec(text)) !== null) {
+    const emoji = match[1];
+    const body  = match[3].trim();
+    const meta  = SECTION_MAP[emoji];
+    if (meta && body) sections.push({ emoji, title: meta.title, body, isVerdict: emoji === '✅' });
+  }
+
+  if (sections.length === 0) {
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `<div class="av bot">M↑</div><div class="bubble"><div class="bubble-plain">${formatText(text)}</div></div>`;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+    return;
+  }
+
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.style.maxWidth = '880px';
+
+  const html = sections.map(s => {
+    if (s.isVerdict) {
+      const vMatch = s.body.match(/"""([\s\S]*?)"""/);
+      const vText  = vMatch ? vMatch[1].trim() : s.body.replace(/"""/g,'').trim();
+      const safeId = 'verdict_' + Date.now() + Math.random().toString(36).slice(2,5);
+      return `
+        <div class="plan-section">
+          <div class="plan-header">
+            <div class="plan-num">${s.emoji}</div>
+            <div class="plan-title">${s.title}</div>
+          </div>
+          <div class="insight-box" id="${safeId}">
+            <div class="insight-label">
+              <span>Veredicto ejecutivo · Resumen estratégico</span>
+              <button class="copy-btn" onclick="copyInsight('${safeId}', this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2"/></svg>
+                Copiar veredicto
+              </button>
+            </div>
+            <div class="insight-text" data-raw="${encodeURIComponent(vText)}">${vText}</div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="plan-section">
+        <div class="plan-header">
+          <div class="plan-num">${s.emoji}</div>
+          <div class="plan-title">${s.title}</div>
+        </div>
+        <div class="plan-body">${formatText(s.body)}</div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `<div class="av bot">M↑</div><div class="bubble">${html}</div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ─── COPY VERDICT ─── */
+function copyInsight(id, btn) {
+  const raw = decodeURIComponent(document.getElementById(id).querySelector('.insight-text').getAttribute('data-raw'));
+  navigator.clipboard.writeText(raw).then(() => {
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ¡Copiado!`;
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => {
+      btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2"/></svg> Copiar veredicto`;
+      btn.style.borderColor = '';
+      btn.style.color = '';
+    }, 2500);
+  });
+}
+
+/* ─── HELPERS ─── */
+function formatText(t) {
+  return t
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^(Paso \d+[:.]*)/gm, '<strong>$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n[-•] /g, '<br>• ')
+    .replace(/\n(\d+)\. /g, '<br>$1. ')
+    .replace(/\n/g, '<br>');
+}
+function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ─── EVENTS ─── */
+promptEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  e.preventDefault();
+  if (planDone) {
+    const text = promptEl.value.trim();
+    if (!text || loading) return;
+    promptEl.value = ''; loading = true; disableInput();
+    addUserMsg(text); showTyping('Analizando...');
+    sendFollowUp(text);
+  } else { send(); }
+});
+
+sendBtn.addEventListener('click', () => {
+  if (planDone) {
+    const text = promptEl.value.trim();
+    if (!text || loading) return;
+    promptEl.value = ''; loading = true; disableInput();
+    addUserMsg(text); showTyping('Analizando...');
+    sendFollowUp(text);
+  } else { send(); }
+});
+</script>
+</body>
+</html>

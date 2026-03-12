@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoAI — Estratega de Contenido</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0c0c12;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --border-bright: #2a2a40;
+    --accent: #ff3d6b;
+    --accent2: #ff8c42;
+    --accent3: #6c63ff;
+    --green: #00ff9d;
+    --text: #e2e0f0;
+    --muted: #5a5870;
+    --muted2: #3a3850;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,61,107,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,61,107,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,61,107,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 0 28px;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(12,12,18,0.95);
+    backdrop-filter: blur(20px);
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    font-size: 15px;
+    color: white;
+    flex-shrink: 0;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+  }
+
+  .header-info { flex: 1; }
+
+  .header-info h1 {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+
+  .header-info p {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .header-badges { display: flex; gap: 6px; }
+
+  .badge {
+    padding: 3px 8px;
+    border: 1px solid var(--border-bright);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .badge.live {
+    border-color: rgba(0,255,157,0.3);
+    color: var(--green);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .live-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,255,157,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0,255,157,0); }
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    padding: 10px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(12,12,18,0.8);
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .progress-label span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .progress-steps {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .prog-step {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    transition: background 0.4s ease;
+    position: relative;
+  }
+
+  .prog-step.done { background: var(--accent2); }
+  .prog-step.active { background: var(--accent); }
+
+  .prog-step.active::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .progress-phase {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.03em;
+  }
+
+  .progress-phase.active { color: var(--accent); }
+
+  /* ── CHAT ── */
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) transparent;
+  }
+
+  #chat::-webkit-scrollbar { width: 3px; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border-bright); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── WELCOME ── */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeUp 0.5s ease;
+    max-width: 720px;
+  }
+
+  .welcome-hero {
+    border: 1px solid var(--border-bright);
+    border-top: 2px solid var(--accent);
+    padding: 28px;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .welcome-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle at top right, rgba(255,61,107,0.07), transparent 70%);
+    pointer-events: none;
+  }
+
+  .welcome-hero h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.25;
+  }
+
+  .welcome-hero h2 span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .welcome-hero p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 500px;
+  }
+
+  .steps-preview {
+    display: flex;
+    gap: 6px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .step-pill {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,61,107,0.03);
+  }
+
+  .step-pill .pill-n {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .start-btn {
+    margin-top: 18px;
+    padding: 10px 22px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: opacity 0.2s, transform 0.15s;
+    width: fit-content;
+  }
+
+  .start-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* ── MESSAGES ── */
+  .message {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease;
+    max-width: 800px;
+  }
+
+  .message.user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+    max-width: 560px;
+  }
+
+  .av {
+    width: 30px; height: 30px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 500;
+    margin-top: 3px;
+  }
+
+  .av.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    font-size: 11px;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+  }
+
+  .av.user {
+    border: 1px solid var(--border-bright);
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+
+  .bubble { flex: 1; }
+
+  .user .bubble {
+    padding: 12px 16px;
+    background: rgba(255,61,107,0.07);
+    border: 1px solid rgba(255,61,107,0.18);
+    color: #c8c4e8;
+    font-size: 12.5px;
+    line-height: 1.7;
+    text-align: right;
+  }
+
+  .bot .bubble {
+    background: var(--card);
+    border: 1px solid var(--border-bright);
+    border-left: 2px solid var(--accent);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  /* Question style */
+  .question-bubble {
+    padding: 18px 20px;
+  }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .q-badge {
+    padding: 2px 8px;
+    background: rgba(255,61,107,0.12);
+    border: 1px solid rgba(255,61,107,0.25);
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .q-counter {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .q-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.65;
+    font-weight: 400;
+  }
+
+  .q-hint {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Plan sections */
+  .plan-section {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plan-section:last-child { border-bottom: none; }
+
+  .plan-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .plan-num {
+    width: 20px; height: 20px;
+    background: rgba(255,61,107,0.12);
+    border: 1px solid rgba(255,61,107,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .plan-title {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .plan-body {
+    font-size: 12px;
+    color: #c8c4e0;
+    line-height: 1.8;
+    padding-left: 28px;
+  }
+
+  .plan-body strong { color: var(--accent2); font-weight: 500; }
+  .plan-body em { color: var(--green); font-style: normal; }
+
+  /* Prompt box */
+  .prompt-box {
+    margin: 0 18px 4px 18px;
+    border: 1px solid rgba(255,61,107,0.25);
+    background: rgba(255,61,107,0.04);
+    overflow: hidden;
+  }
+
+  .prompt-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(255,61,107,0.15);
+    background: rgba(255,61,107,0.06);
+  }
+
+  .prompt-label span {
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(255,61,107,0.08);
+  }
+
+  .prompt-text {
+    padding: 14px;
+    font-size: 11.5px;
+    color: #d0cce8;
+    line-height: 1.75;
+    font-family: 'Inter', sans-serif;
+    white-space: pre-wrap;
+    letter-spacing: 0.01em;
+  }
+
+  /* Plain bubble */
+  .bubble-plain {
+    padding: 14px 18px;
+    font-size: 12.5px;
+    color: #c8c4e0;
+    line-height: 1.8;
+  }
+
+  .bubble-plain strong { color: var(--accent2); font-weight: 500; }
+
+  /* Typing */
+  .typing-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+
+  .typing-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .dots { display: flex; gap: 4px; }
+
+  .dots span {
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: typingDot 1.2s infinite;
+    opacity: 0.4;
+  }
+
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingDot {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50%       { opacity: 1;   transform: scale(1.4); }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 14px 28px;
+    border-top: 1px solid var(--border);
+    background: rgba(12,12,18,0.95);
+    backdrop-filter: blur(20px);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  #prompt {
+    width: 100%;
+    padding: 11px 44px 11px 14px;
+    background: var(--card);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    resize: none;
+    height: 42px;
+    line-height: 20px;
+    overflow: hidden;
+  }
+
+  #prompt:focus {
+    border-color: var(--accent);
+    background: rgba(255,61,107,0.03);
+  }
+
+  #prompt::placeholder { color: var(--muted2); }
+  #prompt:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #send-btn {
+    position: absolute;
+    right: 8px;
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  #send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+  #send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+  #send-btn svg { width: 12px; height: 12px; }
+  #send-btn path { stroke: white; }
+
+  .footer-info {
+    font-size: 10px;
+    color: var(--muted2);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    header, #chat, footer { padding: 14px; }
+    .progress-bar { padding: 8px 14px; }
+    .header-badges { display: none; }
+    .footer-info { display: none; }
+    .welcome-hero h2 { font-size: 18px; }
+    .steps-preview { gap: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">▶</div>
+  <div class="header-info">
+    <h1>VideoAI — Marketing con IA</h1>
+    <p>Estrategia de vídeo para tu producto</p>
+  </div>
+  <div class="header-badges">
+    <div class="badge live"><div class="live-dot"></div>Online</div>
+    <div class="badge">Video Strategy</div>
+  </div>
+</header>
+
+<div class="progress-bar">
+  <span class="progress-label">Fase: <span id="phase-label">Inicio</span></span>
+  <div class="progress-steps" id="progress-steps">
+    <div class="prog-step" id="ps-0"></div>
+    <div class="prog-step" id="ps-1"></div>
+    <div class="prog-step" id="ps-2"></div>
+    <div class="prog-step" id="ps-3"></div>
+    <div class="prog-step" id="ps-4"></div>
+  </div>
+  <span class="progress-phase" id="phase-right">0 / 5 preguntas</span>
+</div>
+
+<div id="chat"></div>
+
+<footer>
+  <div class="input-wrap">
+    <textarea id="prompt" placeholder="Escribe aquí tu respuesta..." rows="1" disabled></textarea>
+    <button id="send-btn" onclick="send()" disabled>
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <span class="footer-info">Plan 100% personalizado</span>
+</footer>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQX-SzITSZUk1dlpD_4GP7MeumEqKm7E7DRSlWza8rrlsubeWuF3WLgjTH17yf1MiSTg/exec';
+
+/* ─── STATE ─── */
+const QUESTIONS = [
+  {
+    text: "¿Cuál es el nombre de tu negocio y qué producto o servicio ofreces exactamente?",
+    hint: "Ej: «Vendo cursos online de fotografía para principiantes»"
+  },
+  {
+    text: "¿Quién es tu cliente ideal? Describe su edad, intereses y problema principal que tu producto resuelve.",
+    hint: "Ej: «Mujeres de 25-40 años que quieren aprender fotografía desde cero para mejorar sus fotos de viaje»"
+  },
+  {
+    text: "¿En qué plataformas quieres publicar los vídeos? ¿Y cuánto tiempo puedes dedicar a la semana?",
+    hint: "Ej: «Instagram Reels y TikTok, unas 3-4 horas a la semana»"
+  },
+  {
+    text: "¿Cuál es tu presupuesto mensual para crear contenido de vídeo? ¿Tienes equipo o trabajas solo?",
+    hint: "Ej: «Trabajo solo, presupuesto de unos 50-100€/mes»"
+  },
+  {
+    text: "¿Cuál es tu objetivo principal con los vídeos: brand awareness, ventas directas, conseguir leads o fidelizar clientes?",
+    hint: "Ej: «Quiero conseguir ventas directas de mi curso, que cuesta 197€»"
+  }
+];
+
+const SYSTEM = `Eres un experto en marketing de vídeo con IA para negocios digitales. Tu comunicación es clara, directa y sin relleno.
+
+Has recopilado información del negocio del usuario a través de 5 preguntas. Genera un plan CORTO, CLARO y ACCIONABLE para crear vídeos con IA.
+
+ESTRUCTURA OBLIGATORIA (usa exactamente estos encabezados en este orden):
+🎯 OBJETIVO
+📐 ESTRATEGIA DE VÍDEO
+🎬 PLAN PASO A PASO
+🤖 HERRAMIENTA IA RECOMENDADA
+💰 COSTE ESTIMADO
+⚠️ ERRORES A EVITAR
+📊 MÉTRICAS CLAVE
+✨ PROMPT LISTO PARA USAR
+
+NORMAS DE REDACCIÓN:
+- Máximo 180 palabras en total (sin contar el prompt).
+- Cada sección: máximo 2-3 líneas. Sin párrafos largos.
+- 🎯 OBJETIVO: 1 frase. Qué quiere conseguir exactamente.
+- 📐 ESTRATEGIA: 2 líneas máximo. Tipo de vídeo + frecuencia + plataforma.
+- 🎬 PLAN PASO A PASO: exactamente 5 pasos numerados. Cada paso = 1 acción concreta y específica. Máximo 10 palabras por paso. Sin explicaciones extra.
+- 🤖 HERRAMIENTA: nombre + 1 frase de por qué.
+- 💰 COSTE: 1 línea con cifra concreta.
+- ⚠️ ERRORES: exactamente 3 errores. Formato: "❌ Error — solución breve."
+- 📊 MÉTRICAS: exactamente 3 métricas en 1 línea cada una.
+- Sin introducción, sin resumen final, sin relleno.
+- Responde SIEMPRE en español.
+
+NORMA ESPECIAL — sección 🤖 HERRAMIENTA IA RECOMENDADA:
+Elige UNA SOLA herramienta según el presupuesto mensual del usuario:
+- 0€: CapCut AI o Canva AI Video (gratuitos).
+- 1-30€/mes: Pictory AI (~19$/mes) o InVideo AI (~20$/mes).
+- 31-80€/mes: Synthesia (~29$/mes) o HeyGen (~29$/mes).
+- 81-200€/mes: Runway ML Gen-3 (~76$/mes) o Sora (OpenAI).
+- +200€/mes: Pika Pro + Runway, o D-ID Studio.
+Justifica en 1 frase por qué es la mejor opción para su caso.
+
+NORMA ESPECIAL — sección ✨ PROMPT LISTO PARA USAR:
+Redacta un prompt en INGLÉS listo para copiar y pegar en la herramienta recomendada.
+Incluye: producto, tono, público objetivo, plataforma, duración y estilo visual.
+Formato: escribe SOLO el prompt dentro de triple comillas """ así:
+"""
+[prompt aquí]
+"""
+Sin texto adicional fuera de las comillas en esa sección.`;
+
+const SECTION_MAP = {
+  '🎯': { num: '🎯', title: 'Objetivo' },
+  '📐': { num: '📐', title: 'Estrategia de Vídeo' },
+  '🎬': { num: '🎬', title: 'Plan Paso a Paso' },
+  '🤖': { num: '🤖', title: 'Herramienta IA Recomendada' },
+  '💰': { num: '💰', title: 'Coste Estimado' },
+  '⚠️': { num: '⚠️', title: 'Errores a Evitar' },
+  '📊': { num: '📊', title: 'Métricas Clave' },
+  '✨': { num: '✨', title: 'Prompt Listo para Usar' },
+};
+
+
+
+
+const chat      = document.getElementById('chat');
+const promptEl  = document.getElementById('prompt');
+const sendBtn   = document.getElementById('send-btn');
+
+let qIndex    = 0;   // current question (0-4)
+let answers   = [];  // user answers
+let planDone  = false;
+let loading   = false;
+let history   = [];
+
+/* ─── INIT ─── */
+window.addEventListener('DOMContentLoaded', () => {
+  showWelcome();
+});
+
+function showWelcome() {
+  const el = document.createElement('div');
+  el.className = 'welcome';
+  el.innerHTML = `
+    <div class="welcome-hero">
+      <h2>Crea vídeos que<br><span>venden tu producto</span></h2>
+      <p>Responde 5 preguntas sobre tu negocio y recibirás un plan personalizado paso a paso para crear vídeos con IA que conviertan en ventas.</p>
+      <div class="steps-preview">
+        <div class="step-pill"><span class="pill-n">1</span> Tu negocio</div>
+        <div class="step-pill"><span class="pill-n">2</span> Tu cliente</div>
+        <div class="step-pill"><span class="pill-n">3</span> Plataformas</div>
+        <div class="step-pill"><span class="pill-n">4</span> Presupuesto</div>
+        <div class="step-pill"><span class="pill-n">5</span> Objetivo</div>
+        <div class="step-pill" style="border-color:rgba(255,61,107,0.3);color:var(--accent)">🎬 Plan IA</div>
+      </div>
+      <button class="start-btn" onclick="startFlow()">Comenzar →</button>
+    </div>`;
+  chat.appendChild(el);
+}
+
+function startFlow() {
+  // remove welcome
+  chat.innerHTML = '';
+  enableInput();
+  askQuestion(0);
+}
+
+/* ─── PROGRESS ─── */
+function updateProgress(step) {
+  // step 0-4 = questions, step 5 = plan
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById(`ps-${i}`);
+    if (!el) continue;
+    el.className = 'prog-step';
+    if (i < step) el.classList.add('done');
+    else if (i === step) el.classList.add('active');
+  }
+  const phaseLabel = document.getElementById('phase-label');
+  const phaseRight = document.getElementById('phase-right');
+
+  if (step < 5) {
+    phaseLabel.textContent = 'Recopilando info';
+    phaseRight.textContent = `${step} / 5 preguntas`;
+    phaseRight.className = 'progress-phase';
+  } else {
+    phaseLabel.textContent = 'Plan generado';
+    phaseRight.textContent = '✓ Completado';
+    phaseRight.className = 'progress-phase active';
+    for (let i = 0; i < 5; i++) {
+      const el = document.getElementById(`ps-${i}`);
+      if (el) { el.className = 'prog-step done'; }
+    }
+  }
+}
+
+/* ─── ASK QUESTION ─── */
+function askQuestion(idx) {
+  if (idx >= QUESTIONS.length) return;
+  updateProgress(idx);
+
+  const q = QUESTIONS[idx];
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.innerHTML = `
+    <div class="av bot">▶</div>
+    <div class="bubble">
+      <div class="question-bubble">
+        <div class="q-header">
+          <div class="q-badge">Pregunta ${idx + 1} de 5</div>
+          <span class="q-counter">${5 - idx} restantes</span>
+        </div>
+        <div class="q-text">${q.text}</div>
+        <div class="q-hint">${q.hint}</div>
+      </div>
+    </div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ─── ENABLE / DISABLE INPUT ─── */
+function enableInput()  { promptEl.disabled = false; sendBtn.disabled = false; promptEl.focus(); }
+function disableInput() { promptEl.disabled = true;  sendBtn.disabled = true; }
+
+/* ─── ADD USER MESSAGE ─── */
+function addUserMsg(text) {
+  const el = document.createElement('div');
+  el.className = 'message user';
+  el.innerHTML = `
+    <div class="av user">TÚ</div>
+    <div class="bubble" style="padding:12px 16px;font-size:12.5px;line-height:1.7;">${text}</div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ─── TYPING INDICATOR ─── */
+function showTyping(label) {
+  const el = document.createElement('div');
+  el.id = 'typing';
+  el.className = 'message bot';
+  el.innerHTML = `
+    <div class="av bot">▶</div>
+    <div class="bubble">
+      <div class="typing-wrap">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="typing-label">${label || 'Procesando...'}</span>
+      </div>
+    </div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+/* ─── SEND ─── */
+async function send() {
+  if (loading || planDone) return;
+  const text = promptEl.value.trim();
+  if (!text) return;
+
+  promptEl.value = '';
+  loading = true;
+  disableInput();
+  addUserMsg(text);
+
+  answers.push(text);
+  history.push({ role: 'user', content: text });
+
+  if (qIndex < QUESTIONS.length - 1) {
+    // more questions
+    await delay(400);
+    qIndex++;
+    askQuestion(qIndex);
+    loading = false;
+    enableInput();
+  } else {
+    // all answers collected → generate plan
+    showTyping('Generando tu plan de vídeo personalizado...');
+    await generatePlan();
+  }
+}
+
+/* ─── GENERATE PLAN ─── */
+async function generatePlan() {
+  const summary = QUESTIONS.map((q, i) =>
+    `Pregunta ${i+1}: ${q.text}\nRespuesta: ${answers[i] || '(sin respuesta)'}`
+  ).join('\n\n');
+
+  const userPrompt = `Aquí están las respuestas del usuario sobre su negocio:\n\n${summary}\n\nGenera el plan de acción completo para crear vídeos con IA.`;
+
+  const reply = await fetchWithRetry([{ role: 'user', content: userPrompt }], SYSTEM);
+  removeTyping();
+
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    renderPlan(reply);
+    updateProgress(5);
+    planDone = true;
+
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'message bot';
+      el.innerHTML = `
+        <div class="av bot">▶</div>
+        <div class="bubble">
+          <div class="bubble-plain">¿Tienes alguna duda sobre el plan? Puedo profundizar en cualquier sección. ✦</div>
+        </div>`;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+      loading = false;
+      enableInput();
+      promptEl.placeholder = 'Pregunta sobre el plan...';
+    }, 600);
+  } else {
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `<div class="av bot">▶</div><div class="bubble"><div class="bubble-plain">No se pudo generar el plan en este momento. Por favor, intenta de nuevo.</div></div>`;
+    chat.appendChild(el);
+    loading = false;
+    enableInput();
+  }
+}
+
+/* ─── FOLLOW-UP CHAT ─── */
+async function sendFollowUp(text) {
+  history.push({ role: 'user', content: text });
+  showTyping('Respondiendo...');
+
+  const followUpSystem = SYSTEM + '\n\nNota: El plan ya fue generado. Responde preguntas de seguimiento de forma breve y directa, máximo 120 palabras.';
+  let reply = await fetchWithRetry(history, followUpSystem);
+
+  // Fallback: retry with only the last message
+  if (!reply) reply = await fetchWithRetry([{ role: 'user', content: text }], followUpSystem);
+
+  removeTyping();
+
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `
+      <div class="av bot">▶</div>
+      <div class="bubble"><div class="bubble-plain">${formatText(reply)}</div></div>`;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  loading = false;
+  enableInput();
+}
+
+/* ─── FETCH WITH RETRY ─── */
+async function fetchWithRetry(messages, system, attempts = 3) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await (() => {
+        const params = new URLSearchParams();
+        params.append('payload', JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: system,
+          messages: messages
+        }));
+        return fetch(APPS_SCRIPT_URL, { method: 'POST', body: params });
+      })();
+
+      if (!res.ok) {
+        if (res.status === 529 || res.status === 503) { await delay(1500 * (i + 1)); continue; }
+        if (res.status === 429) { await delay(2000 * (i + 1)); continue; }
+        if (i < attempts - 1) { await delay(1000); continue; }
+        return null;
+      }
+
+      const data = await res.json();
+      if (data.error) { if (i < attempts - 1) { await delay(1000); continue; } return null; }
+
+      const text = data.content?.[0]?.text
+        || (data.content || []).map(b => b.text || '').join('').trim();
+
+      if (text) return text;
+      if (i < attempts - 1) await delay(800);
+
+    } catch (e) {
+      if (i < attempts - 1) await delay(1000 * (i + 1));
+    }
+  }
+  return null;
+}
+
+/* ─── RENDER PLAN ─── */
+function renderPlan(text) {
+  const emojis = ['🎯','📐','🎬','🤖','💰','⚠️','📊','✨'];
+  const emojiPattern = emojis.map(e => escapeRegex(e)).join('|');
+  const regex = new RegExp(`(${emojiPattern})\\s*([^\\n]+)\\n([\\s\\S]*?)(?=${emojiPattern}|$)`, 'g');
+
+  let sections = [];
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const emoji = match[1];
+    const body  = match[3].trim();
+    const meta  = SECTION_MAP[emoji];
+    if (meta && body) sections.push({ emoji: meta.num, title: meta.title, body, isPrompt: emoji === '✨' });
+  }
+
+  if (sections.length === 0) {
+    const el = document.createElement('div');
+    el.className = 'message bot';
+    el.innerHTML = `<div class="av bot">▶</div><div class="bubble"><div class="bubble-plain">${formatText(text)}</div></div>`;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+    return;
+  }
+
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.style.maxWidth = '860px';
+
+  const html = sections.map(s => {
+    if (s.isPrompt) {
+      // Extract prompt text from triple quotes
+      const promptMatch = s.body.match(/"""([\s\S]*?)"""/);
+      const promptText = promptMatch ? promptMatch[1].trim() : s.body.replace(/"""/g, '').trim();
+      const escapedPrompt = promptText.replace(/`/g, '\\`').replace(/\$/g, '\\$');
+      const safeId = 'prompt_' + Date.now();
+      return `
+        <div class="plan-section">
+          <div class="plan-header">
+            <div class="plan-num">${s.emoji}</div>
+            <div class="plan-title">${s.title}</div>
+          </div>
+          <div class="prompt-box" id="${safeId}">
+            <div class="prompt-label">
+              <span>Prompt · Copia y pega en la herramienta</span>
+              <button class="copy-btn" onclick="copyPrompt('${safeId}', this)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2"/></svg>
+                Copiar prompt
+              </button>
+            </div>
+            <div class="prompt-text" data-raw="${encodeURIComponent(promptText)}">${promptText}</div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="plan-section">
+        <div class="plan-header">
+          <div class="plan-num">${s.emoji}</div>
+          <div class="plan-title">${s.title}</div>
+        </div>
+        <div class="plan-body">${formatText(s.body)}</div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `<div class="av bot">▶</div><div class="bubble">${html}</div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function copyPrompt(sectionId, btn) {
+  const box = document.getElementById(sectionId);
+  const textEl = box.querySelector('.prompt-text');
+  const raw = decodeURIComponent(textEl.getAttribute('data-raw'));
+  navigator.clipboard.writeText(raw).then(() => {
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ¡Copiado!`;
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => {
+      btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2"/></svg> Copiar prompt`;
+      btn.style.borderColor = '';
+      btn.style.color = '';
+    }, 2500);
+  });
+}
+
+/* ─── HELPERS ─── */
+function formatText(t) {
+  return t
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^(Paso \d+[:.]*)/gm, '<strong>$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n[-•] /g, '<br>• ')
+    .replace(/\n(\d+)\. /g, '<br>$1. ')
+    .replace(/\n/g, '<br>');
+}
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ─── KEY EVENTS ─── */
+promptEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (planDone) {
+      const text = promptEl.value.trim();
+      if (!text || loading) return;
+      promptEl.value = '';
+      loading = true;
+      disableInput();
+      addUserMsg(text);
+      showTyping('Respondiendo...');
+      sendFollowUp(text);
+    } else {
+      send();
+    }
+  }
+});
+
+sendBtn.addEventListener('click', () => {
+  if (planDone) {
+    const text = promptEl.value.trim();
+    if (!text || loading) return;
+    promptEl.value = '';
+    loading = true;
+    disableInput();
+    addUserMsg(text);
+    showTyping('Respondiendo...');
+    sendFollowUp(text);
+  }
+});
+</script>
+</body>
+</html>
