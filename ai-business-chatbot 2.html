@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA Negocios — Consultor Estratégico</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0c0c12;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --border-bright: #2a2a40;
+    --accent: #6c63ff;
+    --accent2: #00d4ff;
+    --accent3: #ff6b6b;
+    --green: #00ff9d;
+    --text: #e2e0f0;
+    --muted: #5a5870;
+    --muted2: #3a3850;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(108,99,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    padding: 0 28px;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(12,12,18,0.95);
+    backdrop-filter: blur(20px);
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    color: white;
+    flex-shrink: 0;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+  }
+
+  .header-info {
+    flex: 1;
+  }
+
+  .header-info h1 {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+
+  .header-info p {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .header-badges {
+    display: flex;
+    gap: 6px;
+  }
+
+  .badge {
+    padding: 3px 8px;
+    border: 1px solid var(--border-bright);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .badge.live {
+    border-color: rgba(0,255,157,0.3);
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .live-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,255,157,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0,255,157,0); }
+  }
+
+  .quick-actions {
+    padding: 10px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: rgba(12,12,18,0.8);
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .quick-actions::-webkit-scrollbar { display: none; }
+
+  .qa-btn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .qa-btn:hover {
+    background: rgba(108,99,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) transparent;
+  }
+
+  #chat::-webkit-scrollbar { width: 3px; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border-bright); }
+
+  /* Welcome screen */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .welcome-hero {
+    border: 1px solid var(--border-bright);
+    border-top: 2px solid var(--accent);
+    padding: 28px;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .welcome-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle at top right, rgba(108,99,255,0.08), transparent 70%);
+    pointer-events: none;
+  }
+
+  .welcome-hero h2 {
+    font-family: 'Inter', sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .welcome-hero h2 span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .welcome-hero p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 520px;
+  }
+
+  .structure-preview {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .struct-item {
+    padding: 10px;
+    border: 1px solid var(--border);
+    background: rgba(108,99,255,0.04);
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .struct-item .num {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .suggestion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .sug-card {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .sug-card:hover {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.05);
+    transform: translateY(-1px);
+  }
+
+  .sug-card .sug-tag {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .sug-card .sug-text {
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Messages */
+  .message {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease;
+    max-width: 860px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+    max-width: 580px;
+  }
+
+  .av {
+    width: 30px; height: 30px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    margin-top: 3px;
+  }
+
+  .av.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+    font-size: 12px;
+  }
+
+  .av.user {
+    border: 1px solid var(--border-bright);
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  .bubble {
+    flex: 1;
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .user .bubble {
+    padding: 12px 16px;
+    background: rgba(108,99,255,0.08);
+    border: 1px solid rgba(108,99,255,0.2);
+    color: #c8c4e8;
+    text-align: right;
+  }
+
+  .bot .bubble {
+    background: var(--card);
+    border: 1px solid var(--border-bright);
+    border-left: 2px solid var(--accent);
+    overflow: hidden;
+  }
+
+  /* Structured response rendering */
+  .resp-section {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .resp-section:last-child { border-bottom: none; }
+
+  .resp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .sect-num {
+    width: 22px; height: 22px;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    color: var(--accent);
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .sect-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .resp-section-body {
+    font-size: 12px;
+    color: #c8c4e0;
+    line-height: 1.8;
+    padding-left: 30px;
+  }
+
+  .resp-section-body strong { color: var(--accent2); font-weight: 500; }
+  .resp-section-body em { color: var(--green); font-style: normal; }
+
+  /* Plain bubble for simple text responses */
+  .bubble-plain {
+    padding: 14px 18px;
+    font-size: 12.5px;
+    color: #c8c4e0;
+    line-height: 1.8;
+  }
+
+  .bubble-plain strong { color: var(--accent2); font-weight: 500; }
+
+  /* Typing */
+  .typing-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+
+  .typing-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .dots { display: flex; gap: 4px; }
+
+  .dots span {
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: typingDot 1.2s infinite;
+    opacity: 0.4;
+  }
+
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingDot {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.4); }
+  }
+
+  /* Footer */
+  footer {
+    padding: 14px 28px;
+    border-top: 1px solid var(--border);
+    background: rgba(12,12,18,0.95);
+    backdrop-filter: blur(20px);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  #prompt {
+    width: 100%;
+    padding: 11px 44px 11px 14px;
+    background: var(--card);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    resize: none;
+    height: 42px;
+    line-height: 20px;
+    overflow: hidden;
+  }
+
+  #prompt:focus {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.04);
+  }
+
+  #prompt::placeholder { color: var(--muted2); }
+
+  #send-btn {
+    position: absolute;
+    right: 8px;
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  #send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+
+  #send-btn svg { width: 12px; height: 12px; }
+  #send-btn path { stroke: white; }
+
+  .footer-info {
+    font-size: 10px;
+    color: var(--muted2);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    header, #chat, footer { padding: 14px; }
+    .quick-actions { padding: 8px 14px; }
+    .suggestion-grid { grid-template-columns: 1fr; }
+    .structure-preview { grid-template-columns: repeat(2, 1fr); }
+    .header-badges { display: none; }
+    .footer-info { display: none; }
+    .welcome-hero h2 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AI</div>
+  <div class="header-info">
+    <h1>AI Business Consultant</h1>
+    <p>Planes de acción paso a paso con IA</p>
+  </div>
+  <div class="header-badges">
+    <div class="badge live"><div class="live-dot"></div>Online</div>
+    <div class="badge">GPT-4 Grade</div>
+  </div>
+</header>
+
+<div class="quick-actions">
+  <button class="qa-btn" onclick="sendQ('Quiero automatizar mi negocio con IA')">⚡ Automatización IA</button>
+  <button class="qa-btn" onclick="sendQ('Cómo usar IA para aumentar ventas')">📈 Ventas con IA</button>
+  <button class="qa-btn" onclick="sendQ('Necesito crear contenido con IA para mi marca')">✍️ Contenido IA</button>
+  <button class="qa-btn" onclick="sendQ('Cómo reducir costes con inteligencia artificial')">💰 Reducir costes</button>
+  <button class="qa-btn" onclick="sendQ('Quiero montar un negocio digital con IA')">🚀 Negocio digital</button>
+  <button class="qa-btn" onclick="sendQ('Cómo mejorar la atención al cliente con IA')">🤖 Atención cliente</button>
+  <button class="qa-btn" onclick="sendQ('Estrategia de marketing digital con IA')">📣 Marketing IA</button>
+</div>
+
+<div id="chat">
+  <div class="welcome">
+    <div class="welcome-hero">
+      <h2>Tu consultor <span>IA para negocios</span><br>está listo.</h2>
+      <p>Especializado en aplicar Inteligencia Artificial para transformar negocios. Cada respuesta incluye un plan de acción completo, herramientas específicas y métricas de éxito.</p>
+      <div class="structure-preview">
+        <div class="struct-item"><span class="num">1️⃣</span>Objetivo</div>
+        <div class="struct-item"><span class="num">2️⃣</span>Estrategia</div>
+        <div class="struct-item"><span class="num">3️⃣</span>Plan paso a paso</div>
+        <div class="struct-item"><span class="num">4️⃣</span>Herramientas IA</div>
+        <div class="struct-item"><span class="num">5️⃣</span>Coste estimado</div>
+        <div class="struct-item"><span class="num">6️⃣</span>Errores comunes</div>
+        <div class="struct-item"><span class="num">7️⃣</span>Métricas KPI</div>
+        <div class="struct-item"><span class="num">❓</span>Preguntas clave</div>
+      </div>
+    </div>
+    <div class="suggestion-grid">
+      <button class="sug-card" onclick="sendS(this)">
+        <span class="sug-tag">Automatización</span>
+        <span class="sug-text">Quiero automatizar mi servicio de atención al cliente con chatbots IA</span>
+      </button>
+      <button class="sug-card" onclick="sendS(this)">
+        <span class="sug-tag">Marketing</span>
+        <span class="sug-text">Cómo usar IA para generar contenido y aumentar seguidores en redes</span>
+      </button>
+      <button class="sug-card" onclick="sendS(this)">
+        <span class="sug-tag">Operaciones</span>
+        <span class="sug-text">Necesito optimizar mis procesos internos con herramientas de IA</span>
+      </button>
+      <button class="sug-card" onclick="sendS(this)">
+        <span class="sug-tag">E-commerce</span>
+        <span class="sug-text">Tengo una tienda online y quiero triplicar ventas usando IA</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="input-wrap">
+    <textarea id="prompt" placeholder="Describe tu negocio y objetivo... seré específico contigo." rows="1"></textarea>
+    <button id="send-btn" onclick="send()">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <span class="footer-info">Planes accionables · No genérico</span>
+</footer>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQX-SzITSZUk1dlpD_4GP7MeumEqKm7E7DRSlWza8rrlsubeWuF3WLgjTH17yf1MiSTg/exec';
+
+const SYSTEM = `Eres un consultor experto en Inteligencia Artificial para negocios. Respondes cualquier tipo de pregunta relacionada con negocios, IA, marketing, estrategia, tecnología, productividad y emprendimiento.
+
+REGLA PRINCIPAL: Respuestas CORTAS, CLARAS y ACCIONABLES. Sin introducción, sin resúmenes, sin frases de cortesía. Máximo 150 palabras.
+
+CUÁNDO usar la estructura de 7 secciones:
+Úsala SOLO cuando el usuario pida un plan de acción, una estrategia o cómo implementar algo concreto en su negocio.
+
+1️⃣ OBJETIVO — 1 frase.
+2️⃣ ESTRATEGIA — 1-2 líneas.
+3️⃣ PLAN PASO A PASO — 4 pasos. Máximo 10 palabras por paso.
+4️⃣ HERRAMIENTAS — máximo 2. Formato: "Nombre (precio) — uso en 5 palabras."
+5️⃣ COSTE — 1 línea con cifra concreta.
+6️⃣ ERRORES — 2. Formato: "❌ Error — cómo evitarlo."
+7️⃣ MÉTRICAS — 2. 1 línea cada una.
+
+CUÁNDO responder libremente:
+Para preguntas directas, dudas, comparativas, definiciones o conversación general — responde en prosa corta y directa, sin forzar la estructura. Ejemplo: "¿Qué es ChatGPT?", "¿Cuál es mejor, Notion o Trello?", "¿Cómo funciona el SEO?" → respuesta directa sin secciones.
+
+NORMAS siempre:
+- Específico al caso del usuario. Cero genérico.
+- Si falta info clave, haz 1 sola pregunta.
+- Responde SIEMPRE en español.`;
+
+const chat = document.getElementById('chat');
+const promptEl = document.getElementById('prompt');
+let history = [];
+let loading = false;
+
+promptEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+
+function sendQ(t) { promptEl.value = t; send(); }
+function sendS(btn) { promptEl.value = btn.querySelector('.sug-text').textContent; send(); }
+
+function addMsg(role, html) {
+  const el = document.createElement('div');
+  el.className = `message ${role}`;
+  const isBot = role === 'bot';
+  el.innerHTML = `
+    <div class="av ${role}">${isBot ? 'AI' : 'TÚ'}</div>
+    <div class="bubble">${html}</div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.id = 'typing';
+  el.className = 'message bot';
+  el.innerHTML = `
+    <div class="av bot">AI</div>
+    <div class="bubble">
+      <div class="typing-wrap">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="typing-label">Elaborando plan de acción...</span>
+      </div>
+    </div>`;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+const SECTION_MAP = {
+  '1️⃣': { num: '1', title: 'Objetivo del Usuario' },
+  '2️⃣': { num: '2', title: 'Estrategia General' },
+  '3️⃣': { num: '3', title: 'Plan Paso a Paso' },
+  '4️⃣': { num: '4', title: 'Herramientas IA' },
+  '5️⃣': { num: '5', title: 'Coste Estimado' },
+  '6️⃣': { num: '6', title: 'Errores Comunes' },
+  '7️⃣': { num: '7', title: 'Métricas KPI' },
+};
+
+function parseStructured(text) {
+  const sectionRegex = /([1-7]️⃣)\s*([^\n]+)\n([\s\S]*?)(?=[1-7]️⃣|$)/g;
+  let match;
+  let sections = [];
+
+  while ((match = sectionRegex.exec(text)) !== null) {
+    const emoji = match[1].trim();
+    const body = match[3].trim();
+    const meta = SECTION_MAP[emoji];
+    if (meta) sections.push({ num: meta.num, title: meta.title, body });
+  }
+
+  if (sections.length === 0) return null;
+
+  return sections.map(s => `
+    <div class="resp-section">
+      <div class="resp-section-header">
+        <div class="sect-num">${s.num}</div>
+        <div class="sect-title">${s.title}</div>
+      </div>
+      <div class="resp-section-body">${formatBody(s.body)}</div>
+    </div>`).join('');
+}
+
+function formatBody(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^(Paso \d+[:.]+)/gm, '<strong>$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n- /g, '<br>• ')
+    .replace(/\n• /g, '<br>• ')
+    .replace(/\n(\d+)\. /g, '<br>$1. ')
+    .replace(/\n/g, '<br>');
+}
+
+function renderBot(text) {
+  const structured = parseStructured(text);
+  if (structured) return structured;
+  return `<div class="bubble-plain">${formatBody(text)}</div>`;
+}
+
+async function send() {
+  if (loading) return;
+  const text = promptEl.value.trim();
+  if (!text) return;
+  promptEl.value = '';
+  loading = true;
+
+  addMsg('user', `<div class="bubble-plain">${text}</div>`);
+  history.push({ role: 'user', content: text });
+  showTyping();
+
+  const reply = await fetchWithRetry(history);
+  removeTyping();
+
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    addMsg('bot', renderBot(reply));
+  } else {
+    // Fallback: retry with just the last message, no history
+    const fallback = await fetchWithRetry([{ role: 'user', content: text }]);
+    if (fallback) {
+      history.push({ role: 'assistant', content: fallback });
+      addMsg('bot', renderBot(fallback));
+    } else {
+      addMsg('bot', `<div class="bubble-plain">No se pudo obtener respuesta en este momento. Por favor, intenta de nuevo.</div>`);
+    }
+  }
+
+  loading = false;
+}
+
+async function fetchWithRetry(messages, system = SYSTEM, maxTokens = 1000, attempts = 3) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await (() => {
+        const params = new URLSearchParams();
+        params.append('payload', JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: maxTokens,
+          system: system,
+          messages: messages
+        }));
+        return fetch(APPS_SCRIPT_URL, { method: 'POST', body: params });
+      })();
+
+      // Handle non-200 HTTP status
+      if (!res.ok) {
+        if (res.status === 529 || res.status === 503) {
+          // Overloaded — wait and retry
+          await delay(1500 * (i + 1));
+          continue;
+        }
+        if (res.status === 401) return '**Error de autenticación.** La clave API no es válida.';
+        if (res.status === 429) {
+          await delay(2000 * (i + 1));
+          continue;
+        }
+      }
+
+      const data = await res.json();
+
+      // API-level error in body
+      if (data.error) {
+        if (i < attempts - 1) { await delay(1000); continue; }
+        return null;
+      }
+
+      const text = data.content?.[0]?.text
+        || (data.content || []).map(b => b.text || '').join('').trim();
+
+      if (text) return text;
+      if (i < attempts - 1) await delay(800);
+
+    } catch (e) {
+      if (i < attempts - 1) await delay(1000 * (i + 1));
+    }
+  }
+  return null;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
